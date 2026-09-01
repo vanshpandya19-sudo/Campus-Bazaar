@@ -52,103 +52,9 @@ A **production-ready, full-stack MERN** application with AI features — a moder
 | Auth | JWT + bcrypt |
 | Real-time | Socket.io |
 | File Upload | Cloudinary |
-| AI | Google Gemini 1.5 Flash |
+| AI | Google Gemini |
 | Email | Nodemailer |
-| Deployment | Vercel (FE) + Render (BE) |
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Node.js 18+
-- MongoDB Atlas account
-- Cloudinary account
-- Google Gemini API key (free at [aistudio.google.com](https://aistudio.google.com))
-
----
-
-### 1. Clone & Install
-
-```bash
-git clone https://github.com/yourusername/campusbazaar-ai.git
-cd campusbazaar-ai
-
-# Install backend dependencies
-cd backend && npm install
-
-# Install frontend dependencies
-cd ../frontend && npm install
-```
-
----
-
-### 2. Configure Environment Variables
-
-**Backend** — copy and fill in `backend/.env`:
-```bash
-cp backend/.env.example backend/.env
-```
-
-```env
-PORT=5000
-NODE_ENV=development
-MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/campusbazaar
-JWT_SECRET=your_super_secret_key_min_32_chars
-JWT_EXPIRE=30d
-JWT_COOKIE_EXPIRE=30
-
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-
-EMAIL_SERVICE=gmail
-EMAIL_USERNAME=your@gmail.com
-EMAIL_PASSWORD=your_app_password
-
-GEMINI_API_KEY=your_gemini_api_key
-FRONTEND_URL=http://localhost:5173
-```
-
-**Frontend** — copy and fill in `frontend/.env`:
-```bash
-cp frontend/.env.example frontend/.env
-```
-```env
-VITE_API_URL=http://localhost:5000/api
-```
-
----
-
-### 3. Seed the Database
-
-```bash
-cd backend
-npm run seed
-```
-
-This creates:
-- 5 sample users (1 admin + 4 students)
-- 12 sample product listings across categories
-
-**Admin login:** `admin@campusbazaar.ai` / `Admin@1234`  
-**Test user:** `rahul@iitd.ac.in` / `Test@1234`
-
----
-
-### 4. Run Development Servers
-
-```bash
-# Terminal 1 — Backend
-cd backend && npm run dev
-
-# Terminal 2 — Frontend
-cd frontend && npm run dev
-```
-
-- Frontend: http://localhost:5173
-- Backend API: http://localhost:5000/api
-- Health check: http://localhost:5000/api/health
+| Deployment | Vercel (Frontend / Serverless) + Render (Backend) |
 
 ---
 
@@ -156,155 +62,126 @@ cd frontend && npm run dev
 
 ```
 campusbazaar/
+├── api/
+│   └── index.js             # Vercel Serverless Function entry point
 ├── backend/
-│   ├── controllers/         # Business logic
-│   │   ├── auth.js
-│   │   ├── products.js
-│   │   ├── users.js
-│   │   ├── messages.js
-│   │   ├── wishlist.js
-│   │   ├── ai.js
-│   │   └── admin.js
-│   ├── middleware/
-│   │   ├── auth.js          # JWT verification
-│   │   └── upload.js        # Cloudinary + Multer
-│   ├── models/
-│   │   ├── User.js
-│   │   ├── Product.js
-│   │   └── index.js         # Message, Notification, Wishlist, Report
-│   ├── routes/              # Express routers
-│   ├── utils/
-│   │   ├── email.js
-│   │   └── seeder.js
-│   ├── .env.example
-│   └── server.js
-│
-└── frontend/
-    ├── src/
-    │   ├── components/
-    │   │   ├── common/      # Shared UI components
-    │   │   ├── layout/      # Navbar, Footer
-    │   │   └── marketplace/ # ProductCard
-    │   ├── pages/
-    │   │   ├── auth/        # Login, Register, etc.
-    │   │   ├── marketplace/ # Listing, Detail, Sell
-    │   │   ├── dashboard/   # Dashboard, Profile, etc.
-    │   │   ├── ai/          # AI Assistant
-    │   │   └── admin/       # Admin Panel
-    │   ├── store/
-    │   │   └── slices/      # Redux slices
-    │   ├── utils/
-    │   │   ├── api.js       # Axios instance
-    │   │   └── constants.js # Categories, helpers
-    │   ├── styles/
-    │   │   └── index.css    # Tailwind + custom CSS
-    │   └── App.jsx
-    └── vite.config.js
+│   ├── config/
+│   │   └── db.js            # MongoDB connection (cached for serverless & standalone)
+│   ├── controllers/         # Express controllers (auth, products, ai, users, messages...)
+│   ├── middleware/          # JWT auth & Cloudinary upload middleware
+│   ├── models/              # Mongoose models (User, Product, Message, Notification, Report)
+│   ├── routes/              # Express route handlers
+│   ├── utils/               # Email & database seeder
+│   ├── server.js            # Express & Socket.io server
+│   ├── package.json
+│   └── .env.example
+├── frontend/
+│   ├── public/
+│   │   └── favicon.svg      # Favicon
+│   ├── src/
+│   │   ├── components/      # Common, layout, and marketplace components
+│   │   ├── pages/           # Landing, Auth, Marketplace, Dashboard, AI, Admin
+│   │   ├── store/           # Redux Toolkit store & slices
+│   │   ├── styles/          # Tailwind CSS + theme styles
+│   │   ├── utils/           # Axios API client & constants
+│   │   ├── App.jsx          # Router & Route guards
+│   │   └── main.jsx
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── vercel.json
+│   └── .env.example
+├── package.json             # Root monorepo scripts
+├── vercel.json              # Root Vercel deployment configuration
+└── README.md
 ```
 
 ---
 
-## 🌐 API Endpoints
+## 🚀 Quick Start (Local Development)
 
-### Auth
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/register` | Register new user |
-| POST | `/api/auth/login` | Login |
-| GET | `/api/auth/logout` | Logout |
-| GET | `/api/auth/me` | Get current user |
-| POST | `/api/auth/forgot-password` | Send reset email |
-| PUT | `/api/auth/reset-password/:token` | Reset password |
-| GET | `/api/auth/verify-email/:token` | Verify email |
+### 1. Clone the repository
+```bash
+git clone https://github.com/yourusername/campusbazaar.git
+cd campusbazaar
+```
 
-### Products
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/products` | Get all products (with filters) |
-| GET | `/api/products/:id` | Get single product |
-| POST | `/api/products` | Create listing 🔒 |
-| PUT | `/api/products/:id` | Update listing 🔒 |
-| DELETE | `/api/products/:id` | Delete listing 🔒 |
-| GET | `/api/products/trending` | Trending products |
-| GET | `/api/products/featured` | Featured products |
-| POST | `/api/products/:id/reviews` | Add review 🔒 |
+### 2. Backend Setup
+```bash
+cd backend
+npm install
+cp .env.example .env
+# Fill in your MongoDB URI, JWT_SECRET, Cloudinary, and Gemini API Key in backend/.env
+npm run dev
+```
 
-### AI Features
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/ai/generate-description` | Generate description 🔒 |
-| POST | `/api/ai/suggest-price` | Suggest price 🔒 |
-| POST | `/api/ai/detect-scam` | Detect scam 🔒 |
-| POST | `/api/ai/chat` | Chatbot 🔒 |
-| POST | `/api/ai/generate-title` | Generate titles 🔒 |
-| POST | `/api/ai/selling-tips` | Selling tips 🔒 |
-
-🔒 = Requires authentication
-
----
-
-## 🚀 Deployment
-
-### Frontend → Vercel
-
+### 3. Frontend Setup (in a new terminal)
 ```bash
 cd frontend
-npm run build
-# Deploy dist/ folder to Vercel
-# Set environment variable: VITE_API_URL=https://your-backend.render.com/api
+npm install
+npm run dev
 ```
+Open `http://localhost:5173` in your browser.
 
-### Backend → Render
+---
 
-1. Create new **Web Service** on Render
-2. Connect your GitHub repo
-3. Set **Root Directory** to `backend`
-4. Build command: `npm install`
-5. Start command: `node server.js`
-6. Add all environment variables from `.env.example`
-7. Set `NODE_ENV=production` and `FRONTEND_URL=https://your-app.vercel.app`
+## 🚢 Deployment Guide
+
+### Deploying Frontend to Vercel (Recommended)
+
+1. Push your code to **GitHub**.
+2. Go to [vercel.com](https://vercel.com) and click **"Add New" > "Project"**.
+3. Import your `campusbazaar` repository.
+4. In Project Settings:
+   - **Framework Preset**: Vite
+   - **Root Directory**: Select `frontend` (or leave default since root `vercel.json` handles builds automatically)
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
+5. Under **Environment Variables**, add:
+   - `VITE_API_URL`: URL of your deployed backend (e.g. `https://campusbazaar-backend.onrender.com/api`)
+6. Click **Deploy**.
+
+---
+
+### Deploying Backend to Render (For Persistent Socket.io & MongoDB)
+
+1. Go to [render.com](https://render.com) and create a **New Web Service**.
+2. Connect your GitHub repository.
+3. Configure the settings:
+   - **Root Directory**: `backend`
+   - **Environment**: `Node`
+   - **Build Command**: `npm install`
+   - **Start Command**: `node server.js`
+4. Add the Environment Variables from `backend/.env.example`:
+   - `MONGODB_URI`: Your MongoDB Atlas URI
+   - `JWT_SECRET`: Random secure string
+   - `FRONTEND_URL`: Your Vercel frontend URL (e.g. `https://your-app.vercel.app`)
+   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+   - `GEMINI_API_KEY`
+5. Click **Create Web Service**.
 
 ---
 
 ## 🔑 Getting API Keys
 
 ### Gemini API (Free)
-1. Go to [aistudio.google.com](https://aistudio.google.com)
-2. Sign in with Google account
-3. Click **"Get API Key"** → Create new key
-4. Add to backend `.env` as `GEMINI_API_KEY`
+1. Visit [aistudio.google.com](https://aistudio.google.com)
+2. Click **"Get API Key"** and copy your key.
+3. Set `GEMINI_API_KEY` in your backend environment variables.
 
-### Cloudinary (Free tier: 25GB)
-1. Sign up at [cloudinary.com](https://cloudinary.com)
-2. Go to Dashboard → copy Cloud Name, API Key, API Secret
+### Cloudinary (Free)
+1. Sign up at [cloudinary.com](https://cloudinary.com).
+2. Copy `Cloud Name`, `API Key`, and `API Secret` from Dashboard.
 
-### MongoDB Atlas (Free tier: 512MB)
-1. Sign up at [mongodb.com/atlas](https://mongodb.com/atlas)
-2. Create a free cluster
-3. Get connection string → replace `<password>` with your DB password
-
----
-
-## 🎨 Design System
-
-- **Primary:** Indigo (#6366f1) → Violet (#8b5cf6) gradient
-- **Typography:** Inter (body) + Plus Jakarta Sans (headings)
-- **Radius:** 12px cards, 16px modals, 20px product cards
-- **Dark mode:** CSS variables with `dark:` Tailwind prefix
-- **Animations:** Framer Motion throughout
+### MongoDB Atlas (Free 512MB)
+1. Create a free cluster on [mongodb.com/atlas](https://mongodb.com/atlas).
+2. Under "Database Access", create a user with read/write privileges.
+3. Under "Network Access", allow access from anywhere (`0.0.0.0/0`).
+4. Copy the connection string format:
+   `mongodb+srv://<username>:<password>@cluster0.xxx.mongodb.net/campusbazaar?retryWrites=true&w=majority`
 
 ---
 
 ## 📝 License
 
-MIT License — free to use for personal and commercial projects.
-
----
-
-## 🤝 Contributing
-
-Pull requests welcome! For major changes, please open an issue first.
-
----
-
-Built with ❤️ for college students across India 🎓
+MIT License — free to use and customize.

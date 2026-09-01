@@ -28,18 +28,35 @@ export default function MessagesPage() {
   // Init socket
   useEffect(() => {
     if (!user) return;
-    const serverURL = import.meta.env.VITE_API_URL?.replace('/api', '') || '';
-    socket = io(serverURL, { auth: { token: localStorage.getItem('token') } });
-    socket.emit('join', user._id);
-    socket.on('receiveMessage', msg => dispatch(addMessage(msg)));
-    socket.on('onlineUsers', users => setOnlineUsers(users));
-    socket.on('userTyping', ({ senderId }) => {
-      if (senderId === activeUserId) {
-        setIsTyping(true);
-        clearTimeout(typingTimeout.current);
-        typingTimeout.current = setTimeout(() => setIsTyping(false), 2000);
-      }
-    });
+    const apiBase = import.meta.env.VITE_API_URL || '';
+    const serverURL = import.meta.env.VITE_SOCKET_URL || 
+      (apiBase.startsWith('http') ? apiBase.replace(/\/api\/?$/, '') : window.location.origin);
+
+    try {
+      socket = io(serverURL, {
+        auth: { token: localStorage.getItem('token') },
+        transports: ['websocket', 'polling'],
+        reconnectionAttempts: 5,
+        timeout: 10000,
+      });
+
+      socket.emit('join', user._id);
+      socket.on('receiveMessage', msg => dispatch(addMessage(msg)));
+      socket.on('onlineUsers', users => setOnlineUsers(users));
+      socket.on('userTyping', ({ senderId }) => {
+        if (senderId === activeUserId) {
+          setIsTyping(true);
+          clearTimeout(typingTimeout.current);
+          typingTimeout.current = setTimeout(() => setIsTyping(false), 2000);
+        }
+      });
+      socket.on('connect_error', (err) => {
+        console.warn('Socket connection note:', err.message);
+      });
+    } catch (err) {
+      console.warn('Socket init note:', err);
+    }
+
     return () => { socket?.disconnect(); };
   }, [user]);
 
