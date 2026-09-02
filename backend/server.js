@@ -1,5 +1,7 @@
 const express = require('express');
 const http = require('http');
+const path = require('path');
+const fs = require('fs');
 const socketIo = require('socket.io');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -47,8 +49,14 @@ const checkAllowedOrigin = (origin, callback) => {
     if (list.includes(origin)) return callback(null, true);
   }
 
-  // Allow all vercel deployment & preview URLs
-  if (origin.endsWith('.vercel.app') || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+  // Allow all vercel & railway deployment & preview URLs
+  if (
+    origin.endsWith('.vercel.app') ||
+    origin.endsWith('.up.railway.app') ||
+    origin.endsWith('.railway.app') ||
+    origin.startsWith('http://localhost:') ||
+    origin.startsWith('http://127.0.0.1:')
+  ) {
     return callback(null, true);
   }
 
@@ -107,7 +115,10 @@ io.on('connection', (socket) => {
 app.set('io', io);
 
 // Security Middleware
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: false, // Allows flexible asset loading for SPAs
+}));
 app.use(mongoSanitize());
 
 // Rate Limiting
@@ -155,7 +166,7 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 
-// Routes
+// API Routes
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/products', productRoutes);
@@ -177,7 +188,19 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// 404 Handler
+// Serve frontend static build in production/monorepo if dist exists
+const frontendDistPath = path.join(__dirname, '../frontend/dist');
+if (fs.existsSync(frontendDistPath)) {
+  app.use(express.static(frontendDistPath));
+  app.get('*', (req, res, next) => {
+    if (req.originalUrl.startsWith('/api')) {
+      return next();
+    }
+    res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
+}
+
+// 404 Handler for API routes
 app.use('*', (req, res) => {
   res.status(404).json({ success: false, message: `Route ${req.originalUrl} not found` });
 });
@@ -200,7 +223,7 @@ if (process.env.VERCEL !== '1') {
   if (process.env.MONGODB_URI) {
     connectDB()
       .then(() => {
-        server.listen(PORT, () => {
+        server.listen(PORT, '0.0.0.0', () => {
           console.log(`🚀 Server running on port ${PORT}`);
           console.log(`📡 Socket.io ready`);
           console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
@@ -209,12 +232,12 @@ if (process.env.VERCEL !== '1') {
       .catch((err) => {
         console.error('❌ MongoDB Connection Error:', err.message);
         // Start server anyway so health check and debugging can be accessed
-        server.listen(PORT, () => {
+        server.listen(PORT, '0.0.0.0', () => {
           console.log(`🚀 Server running on port ${PORT} (Database pending connection)`);
         });
       });
   } else {
-    server.listen(PORT, () => {
+    server.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 Server running on port ${PORT} (MONGODB_URI not set)`);
     });
   }

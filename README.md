@@ -54,7 +54,7 @@ A **production-ready, full-stack MERN** application with AI features — a moder
 | File Upload | Cloudinary |
 | AI | Google Gemini |
 | Email | Nodemailer |
-| Deployment | Vercel (Frontend / Serverless) + Render (Backend) |
+| Deployment | Railway (Fullstack or Backend) / Vercel (Frontend) |
 
 ---
 
@@ -72,7 +72,7 @@ campusbazaar/
 │   ├── models/              # Mongoose models (User, Product, Message, Notification, Report)
 │   ├── routes/              # Express route handlers
 │   ├── utils/               # Email & database seeder
-│   ├── server.js            # Express & Socket.io server
+│   ├── server.js            # Express & Socket.io server (serves frontend in production)
 │   ├── package.json
 │   └── .env.example
 ├── frontend/
@@ -91,7 +91,9 @@ campusbazaar/
 │   ├── vite.config.js
 │   ├── vercel.json
 │   └── .env.example
-├── package.json             # Root monorepo scripts
+├── package.json             # Root monorepo scripts (builds frontend & backend)
+├── railway.json             # Railway 1-click configuration
+├── Procfile                 # Process file for cloud hosts
 ├── vercel.json              # Root Vercel deployment configuration
 └── README.md
 ```
@@ -125,40 +127,30 @@ Open `http://localhost:5173` in your browser.
 
 ---
 
-## 🚢 Deployment Guide
+## 🚂 Deployment to Railway (Recommended for Fullstack MERN + Socket.IO)
 
-### Deploying Frontend to Vercel (Recommended)
+Railway is the best choice for this app because it supports persistent WebSockets (`Socket.IO`), long-running Node processes, and single-service fullstack deployment.
 
-1. Push your code to **GitHub**.
-2. Go to [vercel.com](https://vercel.com) and click **"Add New" > "Project"**.
-3. Import your `campusbazaar` repository.
-4. In Project Settings:
-   - **Framework Preset**: Vite
-   - **Root Directory**: Select `frontend` (or leave default since root `vercel.json` handles builds automatically)
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-5. Under **Environment Variables**, add:
-   - `VITE_API_URL`: URL of your deployed backend (e.g. `https://campusbazaar-backend.onrender.com/api`)
-6. Click **Deploy**.
-
----
-
-### Deploying Backend to Render (For Persistent Socket.io & MongoDB)
-
-1. Go to [render.com](https://render.com) and create a **New Web Service**.
-2. Connect your GitHub repository.
-3. Configure the settings:
-   - **Root Directory**: `backend`
-   - **Environment**: `Node`
-   - **Build Command**: `npm install`
-   - **Start Command**: `node server.js`
-4. Add the Environment Variables from `backend/.env.example`:
-   - `MONGODB_URI`: Your MongoDB Atlas URI
-   - `JWT_SECRET`: Random secure string
-   - `FRONTEND_URL`: Your Vercel frontend URL (e.g. `https://your-app.vercel.app`)
+### 1-Click Setup on Railway:
+1. Push your code to **GitHub**:
+   ```bash
+   git add .
+   git commit -m "Configure Railway and fullstack deployment"
+   git push origin main
+   ```
+2. Go to **[Railway.app](https://railway.app)** and log in with GitHub.
+3. Click **"New Project"** > **"Deploy from GitHub repo"** and select `campusbazaar`.
+4. Click **"Add variables"** and enter the environment variables:
+   - `MONGODB_URI`: Your MongoDB Atlas connection string (`mongodb+srv://...`)
+   - `JWT_SECRET`: Random secure string (e.g. `campusbazaar_secret_key_2026`)
+   - `NODE_ENV`: `production`
+   - `PORT`: `5000`
    - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
-   - `GEMINI_API_KEY`
-5. Click **Create Web Service**.
+   - `GEMINI_API_KEY`: Your Gemini API key from Google AI Studio
+5. In your Railway service settings:
+   - Go to **Settings** > **Networking** > **Generate Domain** (e.g. `campusbazaar-production.up.railway.app`).
+   - Add `FRONTEND_URL` in Variables with that domain (e.g. `https://campusbazaar-production.up.railway.app`).
+6. Railway automatically runs `npm run build` and `npm start`. Both your React Frontend and Express + Socket.IO Backend are live on that single domain! 🎉
 
 ---
 
@@ -167,7 +159,7 @@ Open `http://localhost:5173` in your browser.
 ### Gemini API (Free)
 1. Visit [aistudio.google.com](https://aistudio.google.com)
 2. Click **"Get API Key"** and copy your key.
-3. Set `GEMINI_API_KEY` in your backend environment variables.
+3. Set `GEMINI_API_KEY` in your environment variables.
 
 ### Cloudinary (Free)
 1. Sign up at [cloudinary.com](https://cloudinary.com).
